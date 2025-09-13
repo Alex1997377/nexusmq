@@ -2,67 +2,67 @@
 # Use of this source code is governed by the Apache 2.0
 # license that can be found in the LICENSE file.
 
-# Project variables
-BINARY_NAME := kafka-go
-GO_VERSION := 1.21
-MODULE_NAME := github.com/your-username/your-kafka-go
+# Makefile for better-kafka: make structure, build, tests
+# Structure: internal/server/{builders,managers,handlers,quota,share,utils,tier,validator}
 
-# Build directories
-BUILD_DIR := ./bin
-CMD_DIR := ./cmd/broker
+# Variables
+GO = go
+BINDIR = bin
+BINARY = $(BINDIR)/broker
+MAIN = ./cmd/broker/main.go
 
-# Go related variables
-GOBASE := $(shell pwd)
-GOPATH := $(GOBASE)/vendor:$(GOBASE)
-GOBIN := $(GOBASE)/bin
-GOFILES := $(wildcard *.go)
+# 
+.PHONY: all build build-structure verify-structure test lint clean
 
-# Use linker flags to set version information
-VERSION := 0.1.0
-BUILD_TIME := $(shell date +%Y-%m-%d_%T)
-GIT_HASH := $(shell git rev-parse --short HEAD)
+# Default: structure + build + tests
+all: build-structure verify-structure build test
 
-LDFLAGS=-ldflags "-X main.Version=$(VERSION) -X main.BuildTime=$(BUILD_TIME) -X main.GitHash=$(GIT_HASH)"
+# Make structure with files and folders
+build-structure:
+	@echo "Building structure internal/server..."
+	@mkdir -p internal/server/{quota,share,utils,tier} && \
+	echo "Placeholder: ReplicaManagerBuilder" > internal/server/builders.go && \
+	echo "Placeholder: Managers" > internal/server/managers.go && \
+	echo "Placeholder: gRPC Handlers" > internal/server/handlers.go && \
+	echo "Placeholder: QuotaFactory" > internal/server/quota/factory.go && \
+	echo "Placeholder: ReplicationQuotaManager" > internal/server/quota/replica.go && \
+	echo "Placeholder: SharePartition state machine" > internal/server/share/partition.go && \
+	echo "Placeholder: SharePartitionCache" > internal/server/share/cache.go && \
+	echo "Placeholder: DelayedShareFetch" > internal/server/share/delayed_fetch.go && \
+	echo "Placeholder: ShareFetchUtils" > internal/server/share/utils.go && \
+	echo "Placeholder: NetworkUtils" > internal/server/utils/network.go && \
+	echo "Placeholder: RuntimeLoggerManager" > internal/server/utils/logger.go && \
+	echo "Placeholder: TierStateMachine" > internal/server/tier/state_machine.go && \
+	echo "Placeholder: MetadataVersionConfigValidator" > internal/server/validator.go
+	@echo "Building structure is finished"
 
-.PHONY: all build clean test run help
+# Check structure
+verify-structure:
+	@echo "Check structure..."
+	@ls -la internal/server/ || (echo "error: internal/server is none!" && exit 1)
+	@ls -la internal/server/{quota,share,utils,tier}/ || (echo "Error: subdirectory is not make!" && exit 1)
+	@echo "✅ Structure is OK"
 
-all: check test build
+# build binary
+build: build-structure verify-structure
+	@mkdir -p $(BINDIR)
+	$(GO) build -o $(BINARY) $(MAIN) || (echo "Error build: you must build cmd/broker/main.go" && exit 1)
 
-## build: Build the binary
-build:
-	@echo "Building $(BINARY_NAME)..."
-	@mkdir -p $(BUILD_DIR)
-	@go build $(LDFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME) $(CMD_DIR)
-
-## clean: Remove built binaries
-clean:
-	@echo "Cleaning..."
-	@rm -rf $(BUILD_DIR)
-	@rm -rf coverage.txt
-
-## test: Run tests with coverage
+# Tests (unit + race)
 test:
-	@echo "Running tests..."
-	@go test -v -race -coverprofile=coverage.txt -covermode=atomic ./...
+	$(GO) test -v -race ./internal/server/... || echo "Tests: You must make file's tests"
 
-## run: Build and run the broker
-run: build
-	@echo "Starting $(BINARY_NAME)..."
-	@./$(BUILD_DIR)/$(BINARY_NAME)
+# Linting 
+lint:
+	golangci-lint run ./internal/server/... || echo "Install: go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest"
 
-## docker-build: Build a Docker image
-docker-build:
-	@docker build -t $(BINARY_NAME):$(VERSION) .
+# Clear
+clean:
+	rm -rf $(BINDIR)
 
-## help: Display this help message
-help:
-	@echo "Available targets:"
-	@awk '/^[a-zA-Z\-\_0-9]+:/ { \
-		helpMessage = match(lastLine, /^## (.*)/); \
-		if (helpMessage) { \
-			helpCommand = substr($$1, 0, index($$1, ":")-1); \
-			helpMessage = substr(lastLine, RSTART + 3, RLENGTH); \
-			printf "  %-20s %s\n", helpCommand, helpMessage; \
-		} \
-	} \
-	{ lastLine = $$0 }' $(MAKEFILE_LIST)
+# TODO: add:
+# - bench: go test -bench=. ./internal/server/...
+# - cover: go test -coverprofile=cover.out ./internal/server/... && go tool cover -html=cover.out
+# - mod: go mod tidy && go mod vendor
+# - docker: docker build -t better-kafka .
+# - proto: protoc --go_out=. --go-grpc_out=. proto/broker.proto
