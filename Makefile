@@ -18,22 +18,28 @@ MAIN = ./cmd/broker/main.go
 all: build-structure verify-structure build test
 
 # Make structure with files and folders
-build-structure:
-	@echo "Building structure internal/server..."
-	@mkdir -p internal/server/{quota,share,utils,tier} && \
-	echo "Placeholder: ReplicaManagerBuilder" > internal/server/builders.go && \
-	echo "Placeholder: Managers" > internal/server/managers.go && \
-	echo "Placeholder: gRPC Handlers" > internal/server/handlers.go && \
-	echo "Placeholder: QuotaFactory" > internal/server/quota/factory.go && \
-	echo "Placeholder: ReplicationQuotaManager" > internal/server/quota/replica.go && \
-	echo "Placeholder: SharePartition state machine" > internal/server/share/partition.go && \
-	echo "Placeholder: SharePartitionCache" > internal/server/share/cache.go && \
-	echo "Placeholder: DelayedShareFetch" > internal/server/share/delayed_fetch.go && \
-	echo "Placeholder: ShareFetchUtils" > internal/server/share/utils.go && \
-	echo "Placeholder: NetworkUtils" > internal/server/utils/network.go && \
-	echo "Placeholder: RuntimeLoggerManager" > internal/server/utils/logger.go && \
-	echo "Placeholder: TierStateMachine" > internal/server/tier/state_machine.go && \
-	echo "Placeholder: MetadataVersionConfigValidator" > internal/server/validator.go
+build-structure-server:
+	@echo "Building structure core/..."
+	@mkdir -p core/config core/storage core/replication core/api core/share core/network core/metrics && \
+	echo "Placeholder: Configuration parsing and hot-reload" > core/config/config.go && \
+	echo "Placeholder: Metadata validator" > core/config/validator.go && \
+	echo "Placeholder: Log storage with mmap" > core/storage/log_manager.go && \
+	echo "Placeholder: Offset management" > core/storage/offset_manager.go && \
+	echo "Placeholder: Tiered storage with S3/GCS" > core/storage/tiered_storage.go && \
+	echo "Placeholder: Replication with Raft" > core/replication/replica_manager.go && \
+	echo "Placeholder: Adaptive quotas" > core/replication/quota_manager.go && \
+	echo "Placeholder: gRPC server with interceptors" > core/api/grpc_server.go && \
+	echo "Placeholder: gRPC handlers" > core/api/handlers.go && \
+	echo "Placeholder: Authentication and authorization" > core/api/auth.go && \
+	echo "Placeholder: Shared partition management" > core/share/partition.go && \
+	echo "Placeholder: Shared partition cache" > core/share/cache.go && \
+	echo "Placeholder: Delayed fetch processing" > core/share/delayed_fetch.go && \
+	echo "Placeholder: Fetch response utilities" > core/share/utils.go && \
+	echo "Placeholder: Network client with netpoll/TLS" > core/network/client.go && \
+	echo "Placeholder: Prometheus and OpenTelemetry metrics" > core/metrics/metrics.go && \
+	echo "Placeholder: Main server initialization" > core/server.go && \
+	echo "Placeholder: Common types" > core/types.go && \
+	echo "Placeholder: Error definitions" > core/errors.go
 	@echo "Building structure is finished"
 
 # Check structure
